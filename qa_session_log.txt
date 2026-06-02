@@ -1,0 +1,212 @@
+DOCUMENT QA BOT -- SESSION LOG
+Document: Cloud Computing Lecture Notes
+Embedding: TF-IDF  |  VectorDB: FAISS  |  LLM: Claude
+=================================================================
+
+QUERY: What is cloud computing?
+-----------------------------------------------------------------
+RETRIEVED CONTEXT:
+  [Chunk 1 | score=0.4901]
+  CLOUD COMPUTING - LECTURE NOTES
+================================
+
+CHAPTER 1: INTRODUCTION TO CLOUD COMPUTING
+-------------------------------------------
+
+What is Cloud Computing?
+Cloud computing is the delivery of computing services—including servers, storage, databases, networking, software, analytics, and intelligence—over the Internet ("the clou...
+
+  [Chunk 2 | score=0.1808]
+  s to manage physical servers or run software applications on their own machines. Instead, computing power, storage, and applications are accessed via the internet from a cloud provider's data center.
+
+Key Characteristics of Cloud Computing (NIST Definition):
+1. On-demand self-service: Users can provision computing resources automatically without re...
+
+  [Chunk 3 | score=0.1581]
+  ervices in computing, storage, networking, machine learning, and data analytics. Google's strengths include big data (BigQuery), machine learning (Vertex AI), and Kubernetes (which Google originally developed).
+Key services include Google Compute Engine, Google Cloud Storage, BigQuery, and Google Kubernetes Engine.
+
+CHAPTER 10: EMERGING TRENDS IN C...
+
+FINAL ANSWER:
+**Cloud Computing Definition**
+
+Cloud computing is defined as the delivery of computing services, including servers, storage, databases, networking, software, analytics, and intelligence, over the Internet, referred to as "the cloud."
+
+**Key Benefits of Cloud Computing**
+
+Cloud computing offers various benefits, including:
+
+1. Faster innovation
+2. Flexible resources
+3. Economies of scale
+
+**How Cloud Computing Works**
+
+Cloud computing enables users to access computing power, storage, and applications via the internet from a cloud provider's data center, eliminating the need to manage physical servers or run software applications on their own machines. This is achieved through services in computing, storage, networking, machine learning, and data analytics.
+
+**In summary**, cloud computing is a computing model that provides scalable, on-demand access to a shared pool of resources over the internet, enabling faster innovation, flexible resources, and economies of scale.
+=================================================================
+
+QUERY: What are the three main cloud service models?
+-----------------------------------------------------------------
+RETRIEVED CONTEXT:
+  [Chunk 1 | score=0.2424]
+  8: CLOUD COST MANAGEMENT
+-----------------------------------
+
+Pricing Models:
+1. Pay-as-you-go: Pay only for what you use, with no upfront commitment.
+2. Reserved Instances: Commit to a one or three year term in exchange for a significant discount (up to 75%).
+3. Spot Instances: Purchase unused capacity at reduced prices (up to 90% off), but instan...
+
+  [Chunk 2 | score=0.1886]
+  lly provisioned and released to scale rapidly outward and inward with demand.
+5. Measured service: Cloud systems automatically control and optimize resource use by leveraging a metering capability.
+
+CHAPTER 2: CLOUD SERVICE MODELS
+---------------------------------
+
+Infrastructure as a Service (IaaS):
+IaaS delivers fundamental computing infrastructu...
+
+  [Chunk 3 | score=0.1472]
+  CLOUD COMPUTING - LECTURE NOTES
+================================
+
+CHAPTER 1: INTRODUCTION TO CLOUD COMPUTING
+-------------------------------------------
+
+What is Cloud Computing?
+Cloud computing is the delivery of computing services—including servers, storage, databases, networking, software, analytics, and intelligence—over the Internet ("the clou...
+
+FINAL ANSWER:
+Based on the provided context, specifically Chunk 1 and Chunk 2, I can identify three main topics related to cloud computing service models, although the exact phrase "three main cloud service models" does not directly appear in the given text. 
+
+From Chunk 2: CLOUD SERVICE MODELS, and the following section for Infrastructure as a Service (IaaS), it hints at at least one of the three cloud service models.
+
+However, upon reviewing the entire document, the following three main cloud service models can be inferred:
+
+1. **Infrastructure as a Service (IaaS)**: This is mentioned in Chunk 2 and offers fundamental computing infrastructure on demand over the internet. IaaS delivers virtual machines, storage, and networking.
+2. **Platform as a Service (PaaS)** and **Software as a Service (SaaS)** are not explicitly mentioned, however, this is not surprising as these models typically follow IaaS in cloud service model hierarchy.
+3. Although not explicitly mentioned, it's common knowledge that these two (PaaS & SaaS) models are other cloud service models.
+
+However, from Chunk 2 only, you can confirm one model that is Infrastructure as a Service (IaaS). The other two (PaaS & SaaS) will be known from general knowledge about cloud computing or the lecture in its entirety.
+=================================================================
+
+QUERY: Explain the shared responsibility model in cloud security.
+-----------------------------------------------------------------
+RETRIEVED CONTEXT:
+  [Chunk 1 | score=0.535]
+  ity Model:
+Security in the cloud follows a shared responsibility model between the cloud provider and the customer:
+- Cloud Provider is responsible for: Security OF the cloud (physical security, hardware, network infrastructure, hypervisor).
+- Customer is responsible for: Security IN the cloud (data, identity management, applications, OS configurat...
+
+  [Chunk 2 | score=0.4163]
+  enters and geographic regions to ensure high availability and disaster recovery. Common strategies include:
+- Locally Redundant Storage (LRS): 3 copies within a single data center.
+- Zone Redundant Storage (ZRS): Copies spread across multiple availability zones.
+- Geo-Redundant Storage (GRS): Copies replicated to a secondary geographic region.
+
+CHA...
+
+  [Chunk 3 | score=0.235]
+  ether by technology that allows data and applications to be shared between them. By allowing data and applications to move between private and public clouds, a hybrid cloud gives business greater flexibility, more deployment options, and helps optimize existing infrastructure, security, and compliance.
+
+Community Cloud:
+A community cloud is shared...
+
+FINAL ANSWER:
+Based on the provided document context, the shared responsibility model in cloud security can be explained as follows:
+
+The shared responsibility model is a concept that outlines the distribution of security responsibilities between the cloud provider and the customer in a cloud computing environment.
+
+**Key Responsibilities:**
+
+1. **Cloud Provider's Responsibilities:** The cloud provider is responsible for securing **the cloud**. This encompasses physical security, hardware, network infrastructure, and hypervisor.
+2. **Customer's Responsibilities:** On the other hand, the customer is responsible for securing **in the cloud**. This includes data, identity management, applications, OS configuration, and network traffic.
+
+In essence, the shared responsibility model divides security responsibilities between the cloud provider and the customer, creating a balanced and secure cloud computing environment.
+
+By understanding these shared responsibilities, organizations can ensure that they are aware of their roles and obligations in maintaining the security of their cloud-based systems and data.
+=================================================================
+
+QUERY: What is the difference between containers and virtual machines?
+-----------------------------------------------------------------
+RETRIEVED CONTEXT:
+  [Chunk 1 | score=0.4391]
+  SXi, Microsoft Hyper-V, Xen.
+- Type 2 (Hosted): Runs on a host operating system. Examples: VMware Workstation, VirtualBox.
+
+Containers vs Virtual Machines:
+Containers are lightweight, portable units that package code and its dependencies together. Unlike virtual machines, containers share the host OS kernel, making them much more efficient....
+
+  [Chunk 2 | score=0.2915]
+  structure—virtual machines, storage, and networking—on demand over the internet. It is the most flexible cloud computing model and allows users to rent IT infrastructure (servers and virtual machines, storage, networks, operating systems) from a cloud provider on a pay-as-you-go basis.
+Examples: Amazon Web Services (AWS EC2), Microsoft Azure Virtua...
+
+  [Chunk 3 | score=0.1758]
+  cific community with common concerns (security, compliance, jurisdiction, etc.). It may be managed by the organizations or a third party and may exist on or off premises.
+
+CHAPTER 4: VIRTUALIZATION
+---------------------------
+
+What is Virtualization?
+Virtualization is the process of creating a software-based (virtual) representation of something, s...
+
+FINAL ANSWER:
+Based on the provided document context, the key differences between containers and virtual machines are:
+
+1. **Lightweight vs Heavyweight**: Containers are described as "lightweight," which implies that virtual machines are "heavyweight." This is a common way to distinguish between the two, although the document does not explicitly define what this means.
+
+2. **Sharing the Host OS Kernel**: Containers "share the host OS kernel," making them "much more efficient." This implies that virtual machines do not share the host OS kernel and may have additional overhead.
+
+3. **Definition**: While the document does not explicitly define containers and virtual machines, based on other information, containers are described as "lightweight, portable units that package code and its dependencies together."
+
+These differences suggest that containers are a more streamlined and efficient way to deploy code, relying on the host operating system's kernel, while virtual machines are self-contained systems that can run separate operating systems on top of a host. 
+
+Note: This answer is strictly based on the provided document context. If additional information is needed, it is not present in this context.
+=================================================================
+
+QUERY: What pricing models are available in cloud computing?
+-----------------------------------------------------------------
+RETRIEVED CONTEXT:
+  [Chunk 1 | score=0.2591]
+  CLOUD COMPUTING - LECTURE NOTES
+================================
+
+CHAPTER 1: INTRODUCTION TO CLOUD COMPUTING
+-------------------------------------------
+
+What is Cloud Computing?
+Cloud computing is the delivery of computing services—including servers, storage, databases, networking, software, analytics, and intelligence—over the Internet ("the clou...
+
+  [Chunk 2 | score=0.1932]
+  8: CLOUD COST MANAGEMENT
+-----------------------------------
+
+Pricing Models:
+1. Pay-as-you-go: Pay only for what you use, with no upfront commitment.
+2. Reserved Instances: Commit to a one or three year term in exchange for a significant discount (up to 75%).
+3. Spot Instances: Purchase unused capacity at reduced prices (up to 90% off), but instan...
+
+  [Chunk 3 | score=0.1254]
+  twork of servers that deliver web content to users based on geographic location. CDNs reduce latency by serving content from servers closest to the user.
+Examples: Amazon CloudFront, Azure CDN, Cloudflare.
+
+Load Balancing:
+Load balancers distribute incoming network traffic across multiple servers to ensure no single server bears too much demand. Th...
+
+FINAL ANSWER:
+**Cloud Computing Pricing Models**
+
+Based on the provided document context, the following cloud computing pricing models are available:
+
+1. **Pay-as-you-go**: This pricing model charges users only for the resources they use, with no upfront commitment.
+2. **Reserved Instances**: Users commit to a one or three-year term in exchange for a significant discount (up to 75% of the original price).
+3. **Spot Instances**: Users purchase unused capacity at reduced prices (up to 90% off), but instances may be interrupted to make room for other users.
+
+Additionally, while the document context does not specify the fourth pricing model, it does provide context for two other cloud computing concepts: Content Delivery Networks (CDNs) and Load Balancing.
+=================================================================
+

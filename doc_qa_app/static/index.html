@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DocMind — AI Document Q&A + Calculator Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:      #0a0a0f;
+    --surface: #12121a;
+    --surface2:#1a1a26;
+    --border:  #2a2a3e;
+    --accent:  #7c6af7;
+    --accent2: #4ecdc4;
+    --accent3: #ff6b6b;
+    --text:    #e8e8f0;
+    --muted:   #6b6b88;
+    --success: #51cf66;
+    --mono:    'DM Mono', monospace;
+    --sans:    'Syne', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,247,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,247,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+  .orb { position:fixed; border-radius:50%; filter:blur(80px); pointer-events:none; z-index:0; }
+  .orb1 { width:400px;height:400px;background:rgba(124,106,247,0.12);top:-100px;left:-100px; }
+  .orb2 { width:300px;height:300px;background:rgba(78,205,196,0.08);bottom:-50px;right:-50px; }
+
+  .container { position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 24px 60px; }
+
+  /* ── Header ── */
+  header {
+    padding:36px 0 28px;
+    display:flex;align-items:center;gap:16px;
+    border-bottom:1px solid var(--border);margin-bottom:40px;
+  }
+  .logo-icon {
+    width:44px;height:44px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    border-radius:12px;display:flex;align-items:center;justify-content:center;
+    font-size:22px;flex-shrink:0;box-shadow:0 0 24px rgba(124,106,247,0.4);
+  }
+  .logo-text h1 { font-size:1.7rem;font-weight:800;letter-spacing:-0.5px; }
+  .logo-text h1 span { color:var(--accent); }
+  .logo-text p  { font-size:0.78rem;color:var(--muted);font-family:var(--mono);margin-top:2px; }
+  .status-pill {
+    margin-left:auto;padding:6px 14px;border-radius:20px;
+    font-family:var(--mono);font-size:0.72rem;
+    border:1px solid var(--border);
+    display:flex;align-items:center;gap:8px;color:var(--muted);
+  }
+  .status-pill .dot { width:7px;height:7px;border-radius:50%;background:var(--muted);transition:background 0.3s; }
+  .status-pill.ready .dot { background:var(--success);box-shadow:0 0 8px var(--success); }
+  .status-pill.ready { color:var(--success);border-color:rgba(81,207,102,0.3); }
+
+  /* ── Grid ── */
+  .main-grid { display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start; }
+  @media(max-width:800px){ .main-grid{grid-template-columns:1fr;} }
+
+  /* ── Panel ── */
+  .panel { background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden; }
+  .panel-header {
+    padding:16px 20px;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;gap:10px;
+  }
+  .panel-header h2 { font-size:0.85rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted); }
+  .panel-body { padding:20px; }
+
+  /* ── Upload zone ── */
+  #fileInput { display:none; }
+  .upload-zone {
+    border:2px dashed var(--border);
+    border-radius:12px;padding:28px 20px;text-align:center;transition:all 0.25s;
+  }
+  .upload-zone.drag-over { border-color:var(--accent);background:rgba(124,106,247,0.06); }
+  .upload-icon { font-size:2.2rem;margin-bottom:10px;display:block; }
+  .upload-zone h3 { font-size:0.95rem;font-weight:700;margin-bottom:6px; }
+  .upload-zone p  { font-size:0.75rem;color:var(--muted);font-family:var(--mono);margin-bottom:14px; }
+  .browse-btn {
+    display:inline-flex;align-items:center;gap:8px;
+    padding:10px 22px;border-radius:10px;
+    background:linear-gradient(135deg,var(--accent),#5a4ed4);
+    color:#fff;font-family:var(--sans);font-size:0.85rem;font-weight:700;
+    border:none;cursor:pointer;transition:all 0.2s;
+    box-shadow:0 4px 14px rgba(124,106,247,0.35);
+  }
+  .browse-btn:hover { transform:scale(1.04);box-shadow:0 6px 20px rgba(124,106,247,0.5); }
+  .browse-btn:disabled { opacity:0.5;cursor:not-allowed;transform:none; }
+  .file-types { display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap; }
+  .badge { padding:3px 10px;border-radius:6px;font-family:var(--mono);font-size:0.68rem;font-weight:500;border:1px solid; }
+  .badge.pdf  { color:var(--accent3);border-color:rgba(255,107,107,0.3);background:rgba(255,107,107,0.08); }
+  .badge.txt  { color:var(--accent2);border-color:rgba(78,205,196,0.3); background:rgba(78,205,196,0.08); }
+  .badge.docx { color:var(--accent); border-color:rgba(124,106,247,0.3);background:rgba(124,106,247,0.08); }
+  .selected-file {
+    display:none;margin-top:12px;padding:10px 14px;
+    background:var(--surface2);border-radius:8px;border:1px solid var(--border);
+    align-items:center;gap:10px;
+  }
+  .selected-file.show { display:flex; }
+  .selected-file span { font-family:var(--mono);font-size:0.78rem;color:var(--text);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+  .upload-btn {
+    padding:8px 18px;border-radius:8px;background:var(--accent2);color:#0a0a0f;
+    font-family:var(--sans);font-size:0.8rem;font-weight:700;border:none;cursor:pointer;transition:all 0.2s;white-space:nowrap;
+  }
+  .upload-btn:hover { filter:brightness(1.1); }
+  .upload-progress { display:none;margin-top:14px; }
+  .progress-bar-wrap { background:var(--surface2);border-radius:6px;height:6px;overflow:hidden; }
+  .progress-bar { height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:6px;transition:width 0.3s ease; }
+  .progress-label { font-family:var(--mono);font-size:0.72rem;color:var(--muted);margin-top:8px;text-align:center; }
+  .doc-info { display:none;margin-top:14px;padding:14px;background:var(--surface2);border-radius:10px;border:1px solid rgba(81,207,102,0.2); }
+  .doc-name { font-family:var(--mono);font-size:0.8rem;color:var(--success);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+  .doc-meta { display:flex;gap:12px;margin-top:8px;flex-wrap:wrap; }
+  .doc-meta span { font-family:var(--mono);font-size:0.7rem;color:var(--muted); }
+  .doc-meta strong { color:var(--text); }
+
+  /* ── Workflow ── */
+  .workflow { display:flex;flex-direction:column;gap:2px; }
+  .wf-step {
+    display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;
+    font-family:var(--mono);font-size:0.72rem;color:var(--muted);
+    border:1px solid transparent;transition:all 0.3s;
+  }
+  .wf-step.active { color:var(--accent);background:rgba(124,106,247,0.08);border-color:rgba(124,106,247,0.2); }
+  .wf-step.done   { color:var(--success);background:rgba(81,207,102,0.05);border-color:rgba(81,207,102,0.15); }
+  .wf-step .si    { font-size:0.85rem;width:18px;text-align:center; }
+  .wf-arrow       { color:var(--border);text-align:center;font-size:0.7rem;margin:0 0 0 21px; }
+
+  /* ── Tab bar ── */
+  .tab-bar {
+    display:flex;border-bottom:1px solid var(--border);background:var(--surface);
+  }
+  .tab {
+    flex:1;padding:13px 10px;font-family:var(--sans);font-size:0.8rem;font-weight:700;
+    background:none;border:none;color:var(--muted);cursor:pointer;
+    border-bottom:2px solid transparent;transition:all 0.2s;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .tab.active { color:var(--accent);border-bottom-color:var(--accent); }
+  .tab:hover:not(.active) { color:var(--text); }
+
+  /* ── Chat panel ── */
+  .chat-content { display:flex;flex-direction:column; }
+  .messages {
+    min-height:400px;max-height:520px;overflow-y:auto;
+    padding:20px;display:flex;flex-direction:column;gap:20px;
+    scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+  }
+  .welcome-state {
+    flex:1;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+    text-align:center;gap:12px;padding:40px 20px;
+  }
+  .welcome-state .big-icon { font-size:3rem; }
+  .welcome-state h3 { font-size:1.1rem;font-weight:700; }
+  .welcome-state p  { font-size:0.8rem;color:var(--muted);font-family:var(--mono);line-height:1.6; }
+  .msg { display:flex;flex-direction:column;gap:6px;animation:fadeUp 0.3s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .msg-user  { align-items:flex-end; }
+  .msg-agent { align-items:flex-start; }
+  .msg-label { font-family:var(--mono);font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px; }
+  .bubble { max-width:88%;padding:14px 16px;border-radius:14px;font-size:0.88rem;line-height:1.65; }
+  .bubble-user  { background:linear-gradient(135deg,var(--accent),#5a4ed4);color:#fff;border-radius:14px 14px 2px 14px; }
+  .bubble-agent { background:var(--surface2);border:1px solid var(--border);border-radius:14px 14px 14px 2px;color:var(--text);white-space:pre-wrap; }
+  .context-toggle {
+    display:inline-flex;align-items:center;gap:6px;
+    font-family:var(--mono);font-size:0.68rem;color:var(--muted);
+    cursor:pointer;background:none;border:1px solid var(--border);
+    padding:4px 10px;border-radius:6px;transition:all 0.2s;margin-top:4px;
+  }
+  .context-toggle:hover { color:var(--accent);border-color:rgba(124,106,247,0.4); }
+  .context-chunks { display:none;margin-top:8px;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden; }
+  .context-chunks.open { display:block; }
+  .chunk-item { padding:10px 14px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:0.71rem; }
+  .chunk-item:last-child { border-bottom:none; }
+  .chunk-header { display:flex;justify-content:space-between;align-items:center;margin-bottom:5px; }
+  .chunk-num   { color:var(--accent);font-weight:500; }
+  .chunk-score { padding:2px 7px;border-radius:4px;background:rgba(124,106,247,0.15);color:var(--accent);font-size:0.65rem; }
+  .chunk-text  { color:var(--muted);line-height:1.5; }
+  .meta-row    { display:flex;align-items:center;gap:12px;flex-wrap:wrap; }
+  .elapsed     { font-family:var(--mono);font-size:0.68rem;color:var(--muted); }
+  .typing { display:flex;gap:5px;align-items:center;padding:14px 16px; }
+  .typing span { width:7px;height:7px;border-radius:50%;background:var(--accent);opacity:0.4;animation:pulse 1.2s infinite; }
+  .typing span:nth-child(2){animation-delay:0.2s}
+  .typing span:nth-child(3){animation-delay:0.4s}
+  @keyframes pulse{0%,100%{opacity:0.3;transform:scale(0.8)}50%{opacity:1;transform:scale(1)}}
+  .input-row { padding:16px 20px;border-top:1px solid var(--border);display:flex;gap:10px;background:var(--surface); }
+  .question-input {
+    flex:1;background:var(--surface2);border:1px solid var(--border);
+    border-radius:10px;padding:12px 16px;color:var(--text);
+    font-family:var(--sans);font-size:0.9rem;outline:none;
+    transition:border-color 0.2s;resize:none;height:48px;
+  }
+  .question-input:focus { border-color:var(--accent); }
+  .question-input::placeholder { color:var(--muted); }
+  .question-input:disabled { opacity:0.5;cursor:not-allowed; }
+  .send-btn {
+    width:48px;height:48px;flex-shrink:0;border-radius:10px;
+    background:linear-gradient(135deg,var(--accent),#5a4ed4);
+    border:none;cursor:pointer;display:flex;align-items:center;
+    justify-content:center;font-size:1.1rem;transition:all 0.2s;
+    box-shadow:0 4px 14px rgba(124,106,247,0.35);
+  }
+  .send-btn:hover:not(:disabled){transform:scale(1.05);}
+  .send-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+  .suggestions { padding:0 20px 14px;display:flex;gap:8px;flex-wrap:wrap; }
+  .sug-btn {
+    padding:6px 12px;border-radius:20px;font-size:0.74rem;font-family:var(--sans);
+    background:var(--surface2);border:1px solid var(--border);color:var(--muted);
+    cursor:pointer;transition:all 0.2s;
+  }
+  .sug-btn:hover{color:var(--accent);border-color:rgba(124,106,247,0.4);background:rgba(124,106,247,0.06);}
+
+  /* ── Calculator Panel ── */
+  .calc-content { display:none;flex-direction:column; }
+  .calc-input-area { padding:16px 20px;border-bottom:1px solid var(--border); }
+  .calc-label { font-family:var(--mono);font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px; }
+  .calc-textarea {
+    width:100%;background:var(--surface2);border:1px solid var(--border);
+    border-radius:10px;padding:12px 16px;color:var(--text);
+    font-family:var(--sans);font-size:0.88rem;outline:none;
+    transition:border-color 0.2s;resize:vertical;min-height:80px;
+    line-height:1.5;
+  }
+  .calc-textarea:focus { border-color:var(--accent); }
+  .calc-textarea::placeholder { color:var(--muted); }
+  .calc-run-btn {
+    width:100%;margin-top:10px;padding:11px 20px;border-radius:10px;
+    background:linear-gradient(135deg,var(--accent2),#3ab8b0);
+    color:#0a0a0f;font-family:var(--sans);font-size:0.88rem;font-weight:700;
+    border:none;cursor:pointer;transition:all 0.2s;
+    box-shadow:0 4px 14px rgba(78,205,196,0.3);
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .calc-run-btn:hover:not(:disabled) { transform:scale(1.02);box-shadow:0 6px 20px rgba(78,205,196,0.45); }
+  .calc-run-btn:disabled { opacity:0.5;cursor:not-allowed;transform:none; }
+
+  /* example chips */
+  .calc-examples { display:flex;gap:6px;flex-wrap:wrap;margin-top:10px; }
+  .calc-ex-chip {
+    padding:4px 10px;border-radius:6px;font-family:var(--mono);font-size:0.67rem;
+    background:var(--surface2);border:1px solid var(--border);color:var(--muted);
+    cursor:pointer;transition:all 0.18s;white-space:nowrap;
+  }
+  .calc-ex-chip:hover { color:var(--accent2);border-color:rgba(78,205,196,0.4); }
+
+  /* welcome state */
+  .calc-welcome {
+    text-align:center;padding:40px 24px;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+  }
+  .calc-welcome .big-icon { font-size:3rem; }
+  .calc-welcome h3 { font-size:1.05rem;font-weight:700;color:var(--text); }
+  .calc-welcome p  { font-size:0.78rem;font-family:var(--mono);line-height:1.65;max-width:360px; }
+  .tool-chips { display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-top:6px; }
+  .tool-chip {
+    padding:4px 11px;border-radius:6px;font-family:var(--mono);font-size:0.66rem;
+    background:rgba(124,106,247,0.1);border:1px solid rgba(124,106,247,0.25);color:var(--accent);
+  }
+  .tool-chip.t2 { background:rgba(78,205,196,0.1);border-color:rgba(78,205,196,0.25);color:var(--accent2); }
+  .tool-chip.t3 { background:rgba(81,207,102,0.1);border-color:rgba(81,207,102,0.25);color:var(--success); }
+
+  /* steps area */
+  .calc-steps-area {
+    flex:1;overflow-y:auto;padding:16px 20px;
+    display:flex;flex-direction:column;gap:12px;
+    min-height:280px;max-height:400px;
+    scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+  }
+
+  /* ReAct step card */
+  .react-step {
+    border:1px solid var(--border);border-radius:12px;overflow:hidden;
+    animation:fadeUp 0.3s ease;
+  }
+  .step-thought, .step-action, .step-obs {
+    padding:10px 14px;
+  }
+  .step-thought { background:rgba(124,106,247,0.06);border-bottom:1px solid var(--border); }
+  .step-action  { background:rgba(78,205,196,0.06);border-bottom:1px solid var(--border); }
+  .step-obs     { background:rgba(81,207,102,0.06); }
+  .step-hdr { display:flex;align-items:center;gap:6px;margin-bottom:6px; }
+  .step-icon  { font-size:0.85rem; }
+  .step-lbl {
+    font-family:var(--mono);font-size:0.62rem;text-transform:uppercase;
+    letter-spacing:1px;font-weight:600;
+  }
+  .step-thought .step-lbl { color:var(--accent); }
+  .step-action  .step-lbl { color:var(--accent2); }
+  .step-obs     .step-lbl { color:var(--success); }
+  .step-num { font-family:var(--mono);font-size:0.62rem;color:var(--muted);margin-left:auto; }
+  .step-body { font-size:0.82rem;line-height:1.55;color:var(--text); }
+  .step-action  .step-body { font-family:var(--mono);font-size:0.77rem;color:var(--accent2); }
+  .step-obs     .step-body { font-family:var(--mono);font-size:0.77rem;color:var(--success); }
+
+  /* spinner */
+  .calc-spinner { display:flex;align-items:center;gap:12px;padding:24px 20px;color:var(--muted);font-family:var(--mono);font-size:0.8rem; }
+
+  /* final answer box */
+  .calc-final-wrap { padding:16px 20px;border-top:1px solid var(--border); }
+  .final-box {
+    background:linear-gradient(135deg,rgba(124,106,247,0.1),rgba(78,205,196,0.07));
+    border:1px solid rgba(124,106,247,0.3);border-radius:12px;padding:16px 18px;
+  }
+  .final-lbl {
+    font-family:var(--mono);font-size:0.66rem;text-transform:uppercase;
+    letter-spacing:1px;color:var(--accent);margin-bottom:8px;
+    display:flex;align-items:center;gap:6px;
+  }
+  .final-text { font-size:0.87rem;line-height:1.65;color:var(--text);white-space:pre-wrap; }
+  .calc-meta-row { font-family:var(--mono);font-size:0.67rem;color:var(--muted);margin-top:10px;display:flex;gap:14px;flex-wrap:wrap; }
+  .meta-pill { padding:2px 8px;border-radius:4px;background:rgba(124,106,247,0.1);color:var(--accent); }
+
+  /* toast */
+  .toast {
+    position:fixed;bottom:24px;right:24px;
+    background:var(--accent3);color:#fff;
+    padding:12px 20px;border-radius:10px;font-size:0.84rem;z-index:100;
+    transform:translateY(80px);opacity:0;transition:all 0.3s;max-width:340px;
+  }
+  .toast.show{transform:translateY(0);opacity:1;}
+  ::-webkit-scrollbar{width:5px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<!-- Hidden file input -->
+<input type="file" id="fileInput" accept=".pdf,.txt,.docx" style="display:none"/>
+
+<div class="container">
+
+  <header>
+    <div class="logo-icon">🧠</div>
+    <div class="logo-text">
+      <h1>Doc<span>Mind</span></h1>
+      <p>AI Document Q&A + Calculator Agent</p>
+    </div>
+    <div class="status-pill" id="statusPill">
+      <span class="dot"></span>
+      <span id="statusText">No document loaded</span>
+    </div>
+  </header>
+
+  <div class="main-grid">
+
+    <!-- ── LEFT panel ── -->
+    <div>
+      <div class="panel">
+        <div class="panel-header"><span>📂</span><h2>Document Upload</h2></div>
+        <div class="panel-body">
+          <div class="upload-zone" id="uploadZone">
+            <span class="upload-icon">📄</span>
+            <h3>Select or drop a document</h3>
+            <p>PDF, TXT, or DOCX — up to 20 MB</p>
+            <button class="browse-btn" type="button" onclick="document.getElementById('fileInput').click()">
+              📁 Browse Files
+            </button>
+            <div class="file-types">
+              <span class="badge pdf">PDF</span>
+              <span class="badge txt">TXT</span>
+              <span class="badge docx">DOCX</span>
+            </div>
+          </div>
+          <div class="selected-file" id="selectedFile">
+            <span id="selectedName">—</span>
+            <button class="upload-btn" type="button" onclick="uploadFile()">Upload ↑</button>
+          </div>
+          <div class="upload-progress" id="uploadProgress">
+            <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar"></div></div>
+            <p class="progress-label" id="progressLabel">Processing document...</p>
+          </div>
+          <div class="doc-info" id="docInfo">
+            <div class="doc-name" id="docName"></div>
+            <div class="doc-meta">
+              <span>Chunks: <strong id="docChunks">—</strong></span>
+              <span>Chars: <strong id="docChars">—</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Workflow panel -->
+      <div class="panel" style="margin-top:20px">
+        <div class="panel-header"><span>⚙️</span><h2>Agent Workflow</h2></div>
+        <div class="panel-body" style="padding:14px 16px">
+          <div class="workflow">
+            <div class="wf-step" id="wf1"><span class="si">❓</span> User Query</div>
+            <div class="wf-arrow">↓</div>
+            <div class="wf-step" id="wf2"><span class="si">🔍</span> Query Expansion</div>
+            <div class="wf-arrow">↓</div>
+            <div class="wf-step" id="wf3"><span class="si">🔧</span> BM25 Retrieval</div>
+            <div class="wf-arrow">↓</div>
+            <div class="wf-step" id="wf4"><span class="si">👁️</span> Observe Chunks</div>
+            <div class="wf-arrow">↓</div>
+            <div class="wf-step" id="wf5"><span class="si">💡</span> LLM Reasoning (Groq)</div>
+            <div class="wf-arrow">↓</div>
+            <div class="wf-step" id="wf6"><span class="si">✅</span> Final Answer</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RIGHT panel — tabbed ── -->
+    <div class="panel" style="display:flex;flex-direction:column;">
+
+      <!-- Tab bar -->
+      <div class="tab-bar">
+        <button class="tab active" id="tabChat" onclick="switchTab('chat')">💬 Document Chat</button>
+        <button class="tab" id="tabCalc" onclick="switchTab('calc')">🧮 Calculator Agent</button>
+      </div>
+
+      <!-- ── CHAT content ── -->
+      <div class="chat-content" id="chatContent">
+        <div class="messages" id="messages">
+          <div class="welcome-state" id="welcomeState">
+            <div class="big-icon">📄</div>
+            <h3>Upload a document to begin</h3>
+            <p>Click "Browse Files", select your document,<br/>then hit "Upload ↑" to process it.<br/>Supports PDF, TXT, and DOCX.</p>
+          </div>
+        </div>
+        <div class="suggestions" id="suggestions" style="display:none">
+          <button class="sug-btn" onclick="askSug(this)">What is this document about?</button>
+          <button class="sug-btn" onclick="askSug(this)">Summarize the key points</button>
+          <button class="sug-btn" onclick="askSug(this)">What are the main topics?</button>
+        </div>
+        <div class="input-row">
+          <textarea class="question-input" id="questionInput"
+            placeholder="Upload a document first, then ask your question..."
+            disabled rows="1"></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendQuestion()" disabled>➤</button>
+        </div>
+      </div>
+
+      <!-- ── CALCULATOR content ── -->
+      <div class="calc-content" id="calcContent">
+
+        <!-- Input area -->
+        <div class="calc-input-area">
+          <div class="calc-label">Problem</div>
+          <textarea class="calc-textarea" id="calcInput"
+            placeholder="e.g. I invest ₹50,000 at 12% annual interest compounded monthly for 5 years. What is the final amount? Then allocate the profit: 40% reinvest, 35% savings, 25% expenses."></textarea>
+          <!-- Example chips -->
+          <div class="calc-examples">
+            <span class="calc-ex-chip" onclick="loadExample(0)">📈 Compound interest</span>
+            <span class="calc-ex-chip" onclick="loadExample(1)">📊 Budget allocation</span>
+            <span class="calc-ex-chip" onclick="loadExample(2)">📉 Dataset stats</span>
+            <span class="calc-ex-chip" onclick="loadExample(3)">🔢 Multi-step algebra</span>
+          </div>
+          <button class="calc-run-btn" id="calcRunBtn" onclick="runCalc()">
+            ⚡ Solve with Agent
+          </button>
+        </div>
+
+        <!-- Steps area -->
+        <div class="calc-steps-area" id="calcSteps">
+          <div class="calc-welcome">
+            <div class="big-icon">🧮</div>
+            <h3>Calculator Agent</h3>
+            <p>I reason step-by-step, call verified math tools, show every intermediate result, then give you a final answer.</p>
+            <div class="tool-chips">
+              <span class="tool-chip">calc(expr)</span>
+              <span class="tool-chip t2">allocate(total, "A:40, B:60")</span>
+              <span class="tool-chip t3">stats("n1, n2, n3")</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Final answer (hidden until result) -->
+        <div class="calc-final-wrap" id="calcFinalWrap" style="display:none">
+          <div class="final-box">
+            <div class="final-lbl">✅ Final Answer</div>
+            <div class="final-text" id="calcFinalText"></div>
+            <div class="calc-meta-row" id="calcMetaRow"></div>
+          </div>
+        </div>
+
+      </div><!-- end calc-content -->
+
+    </div><!-- end right panel -->
+
+  </div><!-- end main-grid -->
+</div><!-- end container -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Constants ────────────────────────────────────────────────
+const EXAMPLES = [
+  "I invest ₹50,000 at 12% annual interest compounded monthly for 5 years. What is the final amount? Then allocate the profit across: 40% reinvest, 35% savings, 25% expenses.",
+  "My monthly budget is ₹80,000. I want to allocate it as: Housing 30%, Food 20%, Transport 12%, Entertainment 8%, Savings 30%. Show exact amounts and give me statistics on the top 3 categories.",
+  "The scores of 8 students are: 72, 88, 65, 91, 78, 83, 69, 95. Calculate the mean, median, std deviation. Also find the percentage gap between the highest and lowest scorer.",
+  "A train travels 240 km at 60 km/h, then 180 km at 90 km/h. What is the total time? What is the average speed for the whole journey? How much faster is leg 2 vs leg 1 in percentage terms?"
+];
+
+// ── File input ───────────────────────────────────────────────
+const fileInput     = document.getElementById('fileInput');
+const questionInput = document.getElementById('questionInput');
+const sendBtn       = document.getElementById('sendBtn');
+const messagesEl    = document.getElementById('messages');
+let selectedFile    = null;
+
+fileInput.addEventListener('change', () => {
+  if (!fileInput.files || !fileInput.files[0]) return;
+  selectedFile = fileInput.files[0];
+  document.getElementById('selectedName').textContent = '📄 ' + selectedFile.name;
+  document.getElementById('selectedFile').classList.add('show');
+  document.getElementById('docInfo').style.display = 'none';
+});
+
+// ── Drag & drop ──────────────────────────────────────────────
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['pdf','txt','docx'].includes(ext)) { showToast('Use PDF, TXT, or DOCX only.'); return; }
+  selectedFile = file;
+  document.getElementById('selectedName').textContent = '📄 ' + file.name;
+  document.getElementById('selectedFile').classList.add('show');
+  document.getElementById('docInfo').style.display = 'none';
+});
+
+// ── Tab switching ────────────────────────────────────────────
+function switchTab(tab) {
+  const chatEl = document.getElementById('chatContent');
+  const calcEl = document.getElementById('calcContent');
+  const tChat  = document.getElementById('tabChat');
+  const tCalc  = document.getElementById('tabCalc');
+  if (tab === 'chat') {
+    chatEl.style.display = 'flex';
+    calcEl.style.display = 'none';
+    tChat.classList.add('active');
+    tCalc.classList.remove('active');
+  } else {
+    chatEl.style.display = 'none';
+    calcEl.style.display = 'flex';
+    tCalc.classList.add('active');
+    tChat.classList.remove('active');
+  }
+}
+
+// ── Upload file ──────────────────────────────────────────────
+async function uploadFile() {
+  if (!selectedFile) { showToast('Please select a file first.'); return; }
+  const ext = selectedFile.name.split('.').pop().toLowerCase();
+  if (!['pdf','txt','docx'].includes(ext)) { showToast('Use PDF, TXT, or DOCX only.'); return; }
+
+  document.getElementById('selectedFile').classList.remove('show');
+  document.getElementById('uploadProgress').style.display = 'block';
+  document.getElementById('progressLabel').textContent = 'Uploading...';
+  startProgress(30);
+
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+
+  try {
+    document.getElementById('progressLabel').textContent = 'Processing chunks...';
+    startProgress(85);
+    const res  = await fetch('/upload', { method: 'POST', body: fd });
+    const data = await res.json();
+    document.getElementById('uploadProgress').style.display = 'none';
+    document.getElementById('progressBar').style.width = '0%';
+
+    if (!res.ok) { showToast(data.error || 'Upload failed'); return; }
+
+    document.getElementById('docName').textContent   = '✓ ' + data.filename;
+    document.getElementById('docChunks').textContent = data.chunks;
+    document.getElementById('docChars').textContent  = data.chars.toLocaleString();
+    document.getElementById('docInfo').style.display = 'block';
+
+    questionInput.disabled = false;
+    questionInput.placeholder = 'Ask anything about your document...';
+    sendBtn.disabled = false;
+    document.getElementById('suggestions').style.display = 'flex';
+
+    const pill = document.getElementById('statusPill');
+    pill.className = 'status-pill ready';
+    document.getElementById('statusText').textContent =
+      data.filename.length > 22 ? data.filename.slice(0,22)+'…' : data.filename;
+
+    messagesEl.innerHTML = '';
+    appendAgent(
+      `✅ Document ready!\n\nProcessed **${data.filename}** into **${data.chunks} chunks**.\n\nAsk me anything about this document and I'll find the answer.`,
+      [], 0
+    );
+    resetWF();
+  } catch(e) {
+    document.getElementById('uploadProgress').style.display = 'none';
+    showToast('Upload error: ' + e.message);
+  }
+}
+
+function startProgress(target) {
+  const bar = document.getElementById('progressBar');
+  let w = parseFloat(bar.style.width) || 0;
+  const iv = setInterval(() => {
+    w = Math.min(w + Math.random() * 12, target);
+    bar.style.width = w + '%';
+    if (w >= target) clearInterval(iv);
+  }, 150);
+}
+
+// ── Doc chat ─────────────────────────────────────────────────
+questionInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendQuestion(); }
+});
+
+async function sendQuestion() {
+  const q = questionInput.value.trim();
+  if (!q || sendBtn.disabled) return;
+  questionInput.value = '';
+  sendBtn.disabled = true;
+
+  appendUser(q);
+  const typingEl = appendTyping();
+  animateWF();
+
+  try {
+    const res  = await fetch('/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: q })
+    });
+    const data = await res.json();
+    typingEl.remove();
+    doneWF();
+    if (!res.ok) appendAgent('⚠️ ' + (data.error || 'An error occurred.'), [], 0);
+    else         appendAgent(data.answer, data.context, data.elapsed);
+  } catch(e) {
+    typingEl.remove(); resetWF();
+    appendAgent('⚠️ Network error: ' + e.message, [], 0);
+  }
+  sendBtn.disabled = false;
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function askSug(btn) { questionInput.value = btn.textContent; sendQuestion(); }
+
+function appendUser(text) {
+  const el = document.createElement('div');
+  el.className = 'msg msg-user';
+  el.innerHTML = `<span class="msg-label">You</span>
+    <div class="bubble bubble-user">${esc(text)}</div>`;
+  messagesEl.appendChild(el);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function appendAgent(text, context, elapsed) {
+  const el  = document.createElement('div');
+  el.className = 'msg msg-agent';
+  const cid = 'c' + Date.now();
+  const ctxHtml = context && context.length ? `
+    <div class="meta-row">
+      <button class="context-toggle" onclick="toggleCtx('${cid}')">📚 ${context.length} source chunks</button>
+      ${elapsed ? `<span class="elapsed">⚡ ${elapsed}s</span>` : ''}
+    </div>
+    <div class="context-chunks" id="${cid}">
+      ${context.map(c => `
+        <div class="chunk-item">
+          <div class="chunk-header">
+            <span class="chunk-num">Chunk ${c.chunk}</span>
+            <span class="chunk-score">score: ${c.score}</span>
+          </div>
+          <div class="chunk-text">${esc(c.content)}</div>
+        </div>`).join('')}
+    </div>` : '';
+  el.innerHTML = `<span class="msg-label">DocMind Agent</span>
+    <div class="bubble bubble-agent">${fmt(text)}</div>${ctxHtml}`;
+  messagesEl.appendChild(el);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function appendTyping() {
+  const el = document.createElement('div');
+  el.className = 'msg msg-agent';
+  el.innerHTML = `<span class="msg-label">DocMind Agent</span>
+    <div class="bubble bubble-agent" style="padding:10px 16px">
+      <div class="typing"><span></span><span></span><span></span></div>
+    </div>`;
+  messagesEl.appendChild(el);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return el;
+}
+
+function toggleCtx(id) { document.getElementById(id).classList.toggle('open'); }
+
+// ── Workflow animation ────────────────────────────────────────
+const WF = ['wf1','wf2','wf3','wf4','wf5','wf6'];
+let wfIv = null;
+function animateWF() {
+  let i = 0; resetWF();
+  wfIv = setInterval(() => {
+    if (i > 0) document.getElementById(WF[i-1]).className = 'wf-step';
+    document.getElementById(WF[i]).className = 'wf-step active';
+    if (++i >= WF.length - 1) clearInterval(wfIv);
+  }, 500);
+}
+function doneWF()  { clearInterval(wfIv); WF.forEach(id => document.getElementById(id).className = 'wf-step done'); }
+function resetWF() { clearInterval(wfIv); WF.forEach(id => document.getElementById(id).className = 'wf-step'); }
+
+// ── Calculator Agent ──────────────────────────────────────────
+function loadExample(idx) {
+  document.getElementById('calcInput').value = EXAMPLES[idx];
+  document.getElementById('calcInput').focus();
+}
+
+async function runCalc() {
+  const problem = document.getElementById('calcInput').value.trim();
+  if (!problem) { showToast('Enter a problem first.'); return; }
+
+  const btn      = document.getElementById('calcRunBtn');
+  const stepsEl  = document.getElementById('calcSteps');
+  const finalWrap= document.getElementById('calcFinalWrap');
+
+  btn.disabled = true;
+  btn.innerHTML = '<div class="typing" style="display:inline-flex;gap:4px;margin-right:8px"><span></span><span></span><span></span></div> Agent reasoning...';
+  finalWrap.style.display = 'none';
+
+  stepsEl.innerHTML = `<div class="calc-spinner">
+    <div class="typing"><span></span><span></span><span></span></div>
+    Calling Groq → reasoning → executing tools...
+  </div>`;
+
+  try {
+    const res  = await fetch('/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ problem })
+    });
+    const data = await res.json();
+
+    stepsEl.innerHTML = '';
+
+    if (!res.ok) {
+      stepsEl.innerHTML = `<div style="color:var(--accent3);padding:20px;font-family:var(--mono);font-size:0.82rem">⚠️ ${esc(data.error || 'Server error')}</div>`;
+      return;
+    }
+
+    // ── Render ReAct steps ──────────────────────────────────
+    if (data.steps && data.steps.length > 0) {
+      data.steps.forEach((step, i) => {
+        if (!step.thought && !step.action) return;
+        const el = document.createElement('div');
+        el.className = 'react-step';
+        let html = '';
+
+        if (step.thought) {
+          html += `<div class="step-thought">
+            <div class="step-hdr">
+              <span class="step-icon">💭</span>
+              <span class="step-lbl">Thought</span>
+              <span class="step-num">Step ${i + 1}</span>
+            </div>
+            <div class="step-body">${fmt(step.thought)}</div>
+          </div>`;
+        }
+
+        if (step.action) {
+          html += `<div class="step-action">
+            <div class="step-hdr">
+              <span class="step-icon">⚡</span>
+              <span class="step-lbl">Action</span>
+            </div>
+            <div class="step-body">${esc(step.action)}</div>
+          </div>`;
+        }
+
+        if (step.observation != null) {
+          html += `<div class="step-obs">
+            <div class="step-hdr">
+              <span class="step-icon">📊</span>
+              <span class="step-lbl">Observation</span>
+            </div>
+            <div class="step-body">${esc(step.observation)}</div>
+          </div>`;
+        }
+
+        el.innerHTML = html;
+        stepsEl.appendChild(el);
+      });
+    } else {
+      stepsEl.innerHTML = `<div style="padding:20px;color:var(--muted);font-family:var(--mono);font-size:0.8rem">
+        No intermediate steps — answered directly.
+      </div>`;
+    }
+
+    // ── Render final answer ─────────────────────────────────
+    document.getElementById('calcFinalText').innerHTML = fmt(data.final || 'No answer generated.');
+    const meta = [];
+    if (data.iterations !== undefined) meta.push(`<span class="meta-pill">${data.iterations} iteration${data.iterations !== 1 ? 's' : ''}</span>`);
+    if (data.elapsed)                  meta.push(`<span class="meta-pill">⚡ ${data.elapsed}s</span>`);
+    document.getElementById('calcMetaRow').innerHTML = meta.join('');
+    finalWrap.style.display = 'block';
+
+    stepsEl.scrollTop = stepsEl.scrollHeight;
+
+  } catch(e) {
+    stepsEl.innerHTML = `<div style="color:var(--accent3);padding:20px;font-family:var(--mono);font-size:0.82rem">⚠️ Network error: ${esc(e.message)}</div>`;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '⚡ Solve with Agent';
+}
+
+// ── Utils ─────────────────────────────────────────────────────
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function fmt(text) {
+  return esc(text)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^#+\s(.+)$/gm, '<strong>$1</strong>')
+    .replace(/\n/g, '<br/>');
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+</script>
+</body>
+</html>
